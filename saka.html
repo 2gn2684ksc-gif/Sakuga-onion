@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Sakuga Onion v38</title>
+<title>Sakuga Onion v39</title>
 <script src="https://cloudflare.com"></script>
 <style>
 body{margin:0;padding:10px;background:#121215;color:#f0f0f5;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;gap:8px;max-width:960px;margin-inline:auto}
@@ -11,19 +11,20 @@ body{margin:0;padding:10px;background:#121215;color:#f0f0f5;font-family:-apple-s
 .ok{font-size:12px;padding:2px 8px;border-radius:99px;background:#16a34a;color:#fff}
 .st{background:#172033;border:1px solid #2563eb;padding:8px 12px;border-radius:10px;color:#7dd3fc;font-weight:600;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .wrap{position:relative;width:100%;aspect-ratio:16/9;max-height:48vh;border-radius:10px;overflow:hidden;border:1px solid #2e2e38;display:flex;align-items:center;justify-content:center;background:#fff}
-.chk{background-image:linear-gradient(45deg,#e5e5e5 25%,transparent 25%),linear-gradient(-45deg,#e5e5e5 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e5e5e5 75%),linear-gradient(-45deg,transparent 75%,#e5e5e5 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+.chk{background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
 canvas{max-width:100%;max-height:100%}
 button{background:#2b2b36;color:#fff;border:1px solid #3f3f4e;padding:7px 11px;border-radius:8px;font-weight:600;font-size:13px}
 button:disabled{opacity:.4}
 .blue{background:#3b82f6;border-color:#3b82f6}
 .rng{flex:1;min-width:100px}
 video{width:84px;height:48px;background:#000;border-radius:4px}
-.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:6px;background:#2b2b36;font-size:12px;border:1px solid #475569}
+.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:6px;background:#2b2b36;font-size:12px}
+.red{border:1px solid #ef4444;color:#fca5a5}.grn{border:1px solid #0ea5e9;color:#7dd3fc}
 </style>
 </head>
 <body>
-<div class="bar"><b>Sakuga Onion v38 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
-<div class="st"><span id="st">Ready (v38)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
+<div class="bar"><b>Sakuga Onion v39 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
+<div class="st"><span id="st">Ready (v39)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
 <div class="wrap" id="wrap"><canvas id="cvs"></canvas></div>
 <div class="bar"><button id="prv" disabled>Prev</button><button id="ply" disabled>Play</button><button id="nxt" disabled>Next</button><input type="range" id="scb" class="rng" min="0" max="0" value="0" disabled><span id="fnum">0/0</span></div>
 <div class="bar">
@@ -31,39 +32,29 @@ video{width:84px;height:48px;background:#000;border-radius:4px}
   <label>Step <select id="stp"><option value="1">1f</option><option value="2" selected>2f</option><option value="3">3f</option><option value="4">4f</option></select></label>
   <label>Back <select id="bCnt"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
   <label>Fwd <select id="fCnt"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
-  <label>Cut <input type="range" id="thr" min="5" max="150" value="32" style="width:70px"></label>
-  <label>Line <input type="range" id="gn" min="0.5" max="4" step="0.1" value="1.8" style="width:70px"></label>
+  <label>Cut <input type="range" id="thr" min="5" max="150" value="32" style="width:60px"></label>
+  <label>Line <input type="range" id="gn" min="0.5" max="4" step="0.1" value="1.8" style="width:60px"></label>
+  <label><input type="checkbox" id="dsh" checked> Dash ±2</label>
 </div>
 <div class="bar">
-  <label class="pill" style="border-color:#ef4444;color:#fca5a5"><input type="checkbox" id="shwPrv" checked> All Prev</label><span id="bTogs" style="display:flex;gap:4px"></span>
-  <label class="pill"><input type="checkbox" id="shwCur" checked> Current</label>
-  <label class="pill" style="border-color:#0ea5e9;color:#7dd3fc"><input type="checkbox" id="shwNxt" checked> All Next</label><span id="fTogs" style="display:flex;gap:4px"></span>
+  <label class="pill red"><input type="checkbox" id="shwPrv" checked> All Prev</label><span id="bTogs" style="display:flex;gap:4px"></span>
+  <label class="pill"><input type="checkbox" id="shwCur"> Current</label>
+  <label class="pill grn"><input type="checkbox" id="shwNxt" checked> All Next</label><span id="fTogs" style="display:flex;gap:4px"></span>
   <label class="pill"><input type="checkbox" id="chkBg"> Grid</label>
 </div>
 <script>
 const $=id=>document.getElementById(id),cvs=$("cvs"),ctx=cvs.getContext("2d"),vid=$("vid"),tC=document.createElement("canvas"),tX=tC.getContext("2d");
 let fps=24,frames=new Array(),cur=0,playing=false,tmr=null;
-function stepStyle(dir,k){
-  if(dir==="b"){
-    if(k===1)return Array.of(220,38,38,.75,"#ef4444","#fca5a5");
-    if(k===2)return Array.of(249,115,22,.45,"#f97316","#fdba74");
-    if(k===3)return Array.of(217,119,6,.28,"#eab308","#fde047");
-    return Array.of(234,179,8,.18,"#ca8a04","#fef08a");
-  }
-  if(k===1)return Array.of(2,132,199,.75,"#0284c7","#7dd3fc");
-  if(k===2)return Array.of(124,58,237,.45,"#8b5cf6","#c4b5fd");
-  if(k===3)return Array.of(13,148,136,.28,"#14b8a6","#5eead4");
-  return Array.of(56,189,248,.18,"#38bdf8","#bae6fd");
-}
 function syncToggles(){
   const bc=Number($("bCnt").value),fc=Number($("fCnt").value);$("bTogs").innerHTML="";$("fTogs").innerHTML="";
-  for(let k=bc;k>=1;k--){const st=stepStyle("b",k),l=document.createElement("label"),c=document.createElement("input");l.className="pill";l.style.borderColor=st.at(4);l.style.color=st.at(5);c.type="checkbox";c.checked=true;c.id="b_"+k;c.oninput=()=>render(cur);l.append(c,"-"+k);$("bTogs").append(l);}
-  for(let k=1;k<=fc;k++){const st=stepStyle("f",k),l=document.createElement("label"),c=document.createElement("input");l.className="pill";l.style.borderColor=st.at(4);l.style.color=st.at(5);c.type="checkbox";c.checked=true;c.id="f_"+k;c.oninput=()=>render(cur);l.append(c,"+"+k);$("fTogs").append(l);}
+  for(let k=bc;k>=1;k--){const l=document.createElement("label"),c=document.createElement("input");l.className="pill red";c.type="checkbox";c.checked=true;c.id="b_"+k;c.oninput=()=>render(cur);l.append(c,"-"+k);$("bTogs").append(l);}
+  for(let k=1;k<=fc;k++){const l=document.createElement("label"),c=document.createElement("input");l.className="pill grn";c.type="checkbox";c.checked=true;c.id="f_"+k;c.oninput=()=>render(cur);l.append(c,"+"+k);$("fTogs").append(l);}
 }
-function blendLayer(dst,src,ref,rC,gC,bC,mov,op){
+function blendLayer(dst,src,ref,rC,gC,bC,mov,op,dash){
   const w=cvs.width,h=cvs.height,th=Number($("thr").value),gn=Number($("gn").value),md=$("mode").value;
   if(md==="ink"){
     for(let i=0;i<src.length;i+=4){
+      const px=i/4,x=px%w,y=(px-x)/w;if(dash&&(((x+y)>>2)&1))continue;
       const dk=255-(.299*src.at(i)+.587*src.at(i+1)+.114*src.at(i+2));
       if(dk>th){const a=Math.min(1,((dk-th)*gn*1.6/255)*op);if(a>.01)mixPx(dst,i,rC,gC,bC,a);}
     }return;
@@ -71,6 +62,7 @@ function blendLayer(dst,src,ref,rC,gC,bC,mov,op){
   const gr=new Float32Array(w*h);
   for(let i=0,j=0;i<src.length;i+=4,j++)gr.set(Array.of(.299*src.at(i)+.587*src.at(i+1)+.114*src.at(i+2)),j);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    if(dash&&(((x+y)>>2)&1))continue;
     const i=y*w+x,p=i*4;
     if(mov&&ref&&(Math.abs(src.at(p)-ref.at(p))+Math.abs(src.at(p+1)-ref.at(p+1))+Math.abs(src.at(p+2)-ref.at(p+2)))/3<18)continue;
     const gx=-gr.at(i-w-1)+gr.at(i-w+1)-2*gr.at(i-1)+2*gr.at(i+1)-gr.at(i+w-1)+gr.at(i+w+1),gy=-gr.at(i-w-1)-2*gr.at(i-w)-gr.at(i-w+1)+gr.at(i+w-1)+2*gr.at(i+w)+gr.at(i+w+1),mg=Math.hypot(gx,gy)*.25;
@@ -84,13 +76,17 @@ function mixPx(dv,p,r,g,b,a){
   dv.setUint8(p+2,Math.round((b*a+dv.getUint8(p+2)*oa*(1-a))/na));
   dv.setUint8(p+3,Math.round(na*255));
 }
+function stepCol(dir,k){
+  if(dir<0)return k===1?Array.of(220,38,38):k===2?Array.of(219,39,119):Array.of(245,158,11);
+  return k===1?Array.of(2,132,199):k===2?Array.of(124,58,237):Array.of(16,185,129);
+}
 function render(f){
   if(!frames.length)return;cur=Math.max(0,Math.min(frames.length-1,f));$("scb").value=cur;$("fnum").textContent=(cur+1)+"/"+frames.length;
-  const w=cvs.width,h=cvs.height,stp=Number($("stp").value),cp=frames.at(cur),msk=$("mode").value==="motionEdge"?cp:null;
+  const w=cvs.width,h=cvs.height,stp=Number($("stp").value),cp=frames.at(cur),msk=$("mode").value==="motionEdge"?cp:null,useDash=$("dsh").checked;
   const out=ctx.createImageData(w,h),dv=new DataView(out.data.buffer);
-  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const cb=$("b_"+k);if(cb&&!cb.checked)continue;if(cur-k*stp>=0){const s=stepStyle("b",k);blendLayer(dv,frames.at(cur-k*stp),msk,s.at(0),s.at(1),s.at(2),true,s.at(3));}}
-  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length){const s=stepStyle("f",k);blendLayer(dv,frames.at(cur+k*stp),msk,s.at(0),s.at(1),s.at(2),true,s.at(3));}}
-  if($("shwCur").checked)blendLayer(dv,cp,null,71,85,105,false,.75);
+  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const cb=$("b_"+k);if(cb&&!cb.checked)continue;if(cur-k*stp>=0){const c=stepCol(-1,k);blendLayer(dv,frames.at(cur-k*stp),msk,c.at(0),c.at(1),c.at(2),true,.75*Math.pow(.48,k-1),useDash&&k>=2);}}
+  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length){const c=stepCol(1,k);blendLayer(dv,frames.at(cur+k*stp),msk,c.at(0),c.at(1),c.at(2),true,.75*Math.pow(.48,k-1),useDash&&k>=2);}}
+  if($("shwCur").checked)blendLayer(dv,cp,null,71,85,105,false,.72,false);
   ctx.putImageData(out,0,0);
 }
 async function cacheAll(){
@@ -105,13 +101,14 @@ $("ply").onclick=()=>{if(playing){clearInterval(tmr);playing=false;$("ply").text
 $("prv").onclick=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(cur-Number($("stp").value));};
 $("nxt").onclick=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(cur+Number($("stp").value));};
 $("scb").oninput=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(Number($("scb").value));};
-$("bCnt").onchange=$("fCnt").onchange=()=>{syncToggles();render(cur);};Array.of("mode","stp","thr","gn","shwPrv","shwNxt","shwCur").forEach(id=>$(id).oninput=()=>render(cur));
+$("bCnt").onchange=$("fCnt").onchange=()=>{syncToggles();render(cur);};Array.of("mode","stp","thr","gn","dsh","shwPrv","shwNxt","shwCur").forEach(id=>$(id).oninput=()=>render(cur));
 $("chkBg").onchange=()=>$("wrap").classList.toggle("chk",$("chkBg").checked);syncToggles();
 $("expBtn").onclick=async()=>{
   if(!frames.length)return;clearInterval(tmr);playing=false;$("expBtn").disabled=true;const zip=new JSZip(),fld=zip.folder("sakuga_lines"),w=cvs.width,h=cvs.height;
-  for(let i=0;i<frames.length;i++){$("st").textContent="Exporting "+(i+1)+"/"+frames.length+"...";const out=tX.createImageData(w,h);blendLayer(new DataView(out.data.buffer),frames.at(i),null,0,0,0,false,1);tX.putImageData(out,0,0);fld.file("frame_"+String(i+1).padStart(4,"0")+".png",await new Promise(r=>tC.toBlob(r,"image/png")));}
+  for(let i=0;i<frames.length;i++){$("st").textContent="Exporting "+(i+1)+"/"+frames.length+"...";const out=tX.createImageData(w,h);blendLayer(new DataView(out.data.buffer),frames.at(i),null,0,0,0,false,1,false);tX.putImageData(out,0,0);fld.file("frame_"+String(i+1).padStart(4,"0")+".png",await new Promise(r=>tC.toBlob(r,"image/png")));}
   $("st").textContent="Zipping...";const a=document.createElement("a");a.href=URL.createObjectURL(await zip.generateAsync({type:"blob"}));a.download="sakuga_transparent_lines.zip";a.click();$("st").textContent="Exported "+frames.length+" PNGs!";$("expBtn").disabled=false;render(cur);
 };
 </script>
 </body>
 </html>
+
