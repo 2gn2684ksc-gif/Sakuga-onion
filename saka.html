@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Sakuga Onion v35</title>
+<title>Sakuga Onion v36</title>
 <script src="https://cloudflare.com"></script>
 <style>
 body{margin:0;padding:10px;background:#121215;color:#f0f0f5;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;gap:8px;max-width:960px;margin-inline:auto}
@@ -23,13 +23,13 @@ video{width:84px;height:48px;background:#000;border-radius:4px}
 </style>
 </head>
 <body>
-<div class="bar"><b>Sakuga Onion v35 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
-<div class="st"><span id="st">Ready (v35)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
+<div class="bar"><b>Sakuga Onion v36 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
+<div class="st"><span id="st">Ready (v36)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
 <div class="wrap" id="wrap"><canvas id="cvs"></canvas></div>
 <div class="bar"><button id="prv" disabled>Prev</button><button id="ply" disabled>Play</button><button id="nxt" disabled>Next</button><input type="range" id="scb" class="rng" min="0" max="0" value="0" disabled><span id="fnum">0/0</span></div>
 <div class="bar">
   <label>Mode <select id="mode"><option value="motionEdge" selected>Moving Outlines</option><option value="cleanEdge">All Lines</option><option value="ink">Ink / Genga</option></select></label>
-  <label>Colors <select id="pal"><option value="rc" selected>Red / Cyan</option><option value="mb">Magenta / Blue</option><option value="rg">Red / Green</option></select></label>
+  <label>Colors <select id="pal"><option value="rsc" selected>Red / Slate / Cyan</option><option value="rpg">Red / Purple / Green</option><option value="mac">Magenta / Amber / Cyan</option></select></label>
   <label>Step <select id="stp"><option value="1">1f</option><option value="2" selected>2f</option><option value="3">3f</option><option value="4">4f</option></select></label>
   <label>Back <select id="bCnt"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
   <label>Fwd <select id="fCnt"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
@@ -76,17 +76,17 @@ function mixPx(dv,p,r,g,b,a){
 }
 function getCols(){
   const p=$("pal").value;
-  if(p==="mb")return Array.of(219,39,119,37,99,235);
-  if(p==="rg")return Array.of(220,38,38,22,163,74);
-  return Array.of(220,38,38,2,132,199);
+  if(p==="rpg")return Array.of(220,38,38,147,51,234,22,163,74);
+  if(p==="mac")return Array.of(219,39,119,217,119,6,2,132,199);
+  return Array.of(220,38,38,71,85,105,2,132,199);
 }
 function render(f){
   if(!frames.length)return;cur=Math.max(0,Math.min(frames.length-1,f));$("scb").value=cur;$("fnum").textContent=(cur+1)+"/"+frames.length;
   const w=cvs.width,h=cvs.height,stp=Number($("stp").value),cp=frames.at(cur),msk=$("mode").value==="motionEdge"?cp:null,c=getCols();
   const out=ctx.createImageData(w,h),dv=new DataView(out.data.buffer);
   if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const cb=$("b_"+k);if(cb&&!cb.checked)continue;if(cur-k*stp>=0)blendLayer(dv,frames.at(cur-k*stp),msk,c.at(0),c.at(1),c.at(2),true,Math.max(.22,.68-(k-1)*.25));}
-  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length)blendLayer(dv,frames.at(cur+k*stp),msk,c.at(3),c.at(4),c.at(5),true,Math.max(.22,.68-(k-1)*.25));}
-  if($("shwCur").checked)blendLayer(dv,cp,null,15,23,42,false,.75);
+  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length)blendLayer(dv,frames.at(cur+k*stp),msk,c.at(6),c.at(7),c.at(8),true,Math.max(.22,.68-(k-1)*.25));}
+  if($("shwCur").checked)blendLayer(dv,cp,null,c.at(3),c.at(4),c.at(5),false,.68);
   ctx.putImageData(out,0,0);
 }
 async function cacheAll(){
@@ -111,5 +111,3 @@ $("expBtn").onclick=async()=>{
 </script>
 </body>
 </html>
-
-  
