@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Sakuga Onion v40</title>
+<title>Sakuga Onion v41</title>
 <script src="https://cloudflare.com"></script>
 <style>
 body{margin:0;padding:10px;background:#121215;color:#f0f0f5;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;gap:8px;max-width:960px;margin-inline:auto}
@@ -23,8 +23,8 @@ video{width:84px;height:48px;background:#000;border-radius:4px}
 </style>
 </head>
 <body>
-<div class="bar"><b>Sakuga Onion v40 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
-<div class="st"><span id="st">Ready (v40)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
+<div class="bar"><b>Sakuga Onion v41 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
+<div class="st"><span id="st">Ready (v41)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
 <div class="wrap" id="wrap"><canvas id="cvs"></canvas></div>
 <div class="bar"><button id="prv" disabled>Prev</button><button id="ply" disabled>Play</button><button id="nxt" disabled>Next</button><input type="range" id="scb" class="rng" min="0" max="0" value="0" disabled><span id="fnum">0/0</span></div>
 <div class="bar">
@@ -45,8 +45,8 @@ video{width:84px;height:48px;background:#000;border-radius:4px}
 const $=id=>document.getElementById(id),cvs=$("cvs"),ctx=cvs.getContext("2d"),vid=$("vid"),tC=document.createElement("canvas"),tX=tC.getContext("2d");
 let fps=24,frames=new Array(),cur=0,playing=false,tmr=null;
 function stepCol(dir,k){
-  if(dir<0)return k===1?Array.of(220,38,38,"#dc2626"):k===2?Array.of(217,119,6,"#d97706"):Array.of(180,83,9,"#b45309");
-  return k===1?Array.of(2,132,199,"#0284c7"):k===2?Array.of(22,163,74,"#16a34a"):Array.of(13,148,136,"#0d9488");
+  if(dir<0)return k===1?Array.of(220,38,38,"#dc2626"):k===2?Array.of(147,51,234,"#9333ea"):Array.of(217,119,6,"#d97706");
+  return k===1?Array.of(2,132,199,"#0284c7"):k===2?Array.of(13,148,136,"#0d9488"):Array.of(22,163,74,"#16a34a");
 }
 function syncToggles(){
   const bc=Number($("bCnt").value),fc=Number($("fCnt").value);$("bTogs").innerHTML="";$("fTogs").innerHTML="";
@@ -81,8 +81,8 @@ function render(f){
   if(!frames.length)return;cur=Math.max(0,Math.min(frames.length-1,f));$("scb").value=cur;$("fnum").textContent=(cur+1)+"/"+frames.length;
   const w=cvs.width,h=cvs.height,stp=Number($("stp").value),cp=frames.at(cur),msk=$("mode").value==="motionEdge"?cp:null;
   const out=ctx.createImageData(w,h),dv=new DataView(out.data.buffer);
-  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const cb=$("b_"+k);if(cb&&!cb.checked)continue;if(cur-k*stp>=0){const c=stepCol(-1,k);blendLayer(dv,frames.at(cur-k*stp),msk,c.at(0),c.at(1),c.at(2),true,.72*Math.pow(.48,k-1));}}
-  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length){const c=stepCol(1,k);blendLayer(dv,frames.at(cur+k*stp),msk,c.at(0),c.at(1),c.at(2),true,.72*Math.pow(.48,k-1));}}
+  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const cb=$("b_"+k);if(cb&&!cb.checked)continue;if(cur-k*stp>=0){const c=stepCol(-1,k);blendLayer(dv,frames.at(cur-k*stp),msk,c.at(0),c.at(1),c.at(2),true,.75*Math.pow(.48,k-1));}}
+  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length){const c=stepCol(1,k);blendLayer(dv,frames.at(cur+k*stp),msk,c.at(0),c.at(1),c.at(2),true,.75*Math.pow(.48,k-1));}}
   if($("shwCur").checked)blendLayer(dv,cp,null,71,85,105,false,.72);
   ctx.putImageData(out,0,0);
 }
