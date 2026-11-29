@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Sakuga Onion v42</title>
+<title>Sakuga Onion v43</title>
 <script src="https://cloudflare.com"></script>
 <style>
 body{margin:0;padding:10px;background:#121215;color:#f0f0f5;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;gap:8px;max-width:960px;margin-inline:auto}
@@ -18,13 +18,14 @@ button:disabled{opacity:.4}
 .blue{background:#3b82f6;border-color:#3b82f6}
 .rng{flex:1;min-width:100px}
 video{width:84px;height:48px;background:#000;border-radius:4px}
-.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;background:#2b2b36;font-size:12px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;background:#2b2b36;font-size:12px;font-weight:600;cursor:pointer}
+.sel{background:#334155;box-shadow:0 0 0 2px #f8fafc}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 </style>
 </head>
 <body>
-<div class="bar"><b>Sakuga Onion v42 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
-<div class="st"><span id="st">Ready (v42)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
+<div class="bar"><b>Sakuga Onion v43 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
+<div class="st"><span id="st">Ready (v43)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
 <div class="wrap" id="wrap"><canvas id="cvs"></canvas></div>
 <div class="bar"><button id="prv" disabled>Prev</button><button id="ply" disabled>Play</button><button id="nxt" disabled>Next</button><input type="range" id="scb" class="rng" min="0" max="0" value="0" disabled><span id="fnum">0/0</span></div>
 <div class="bar">
@@ -34,26 +35,32 @@ video{width:84px;height:48px;background:#000;border-radius:4px}
   <label>Fwd <select id="fCnt"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
   <label>Cut <input type="range" id="thr" min="5" max="150" value="32" style="width:55px"></label>
   <label>Line <input type="range" id="gn" min="0.5" max="4" step="0.1" value="1.8" style="width:55px"></label>
-  <label>Opa <input type="range" id="opa" min="30" max="100" value="75" style="width:55px"></label>
+  <label><span id="opaLbl">Opa (+2)</span> <input type="range" id="opa" min="10" max="100" value="85" style="width:65px"></label>
 </div>
 <div class="bar">
   <label class="pill" style="border:1px solid #ef4444"><input type="checkbox" id="shwPrv" checked> All Prev</label><span id="bTogs" style="display:flex;gap:4px"></span>
-  <label class="pill" style="border:1px solid #64748b"><input type="checkbox" id="shwCur"> <span class="dot" style="background:#475569"></span>Current</label>
+  <span class="pill" id="p_cur" style="border:1px solid #64748b"><input type="checkbox" id="shwCur"> <span class="dot" style="background:#475569"></span>Current</span>
   <label class="pill" style="border:1px solid #2563eb"><input type="checkbox" id="shwNxt" checked> All Next</label><span id="fTogs" style="display:flex;gap:4px"></span>
   <label class="pill"><input type="checkbox" id="chkBg"> Grid</label>
 </div>
 <script>
 const $=id=>document.getElementById(id),cvs=$("cvs"),ctx=cvs.getContext("2d"),vid=$("vid"),tC=document.createElement("canvas"),tX=tC.getContext("2d");
-let fps=24,frames=new Array(),cur=0,playing=false,tmr=null;
+let fps=24,frames=new Array(),cur=0,playing=false,tmr=null,actKey="f_2",opMap=new Map([["b_4",30],["b_3",40],["b_2",50],["b_1",75],["cur",75],["f_1",55],["f_2",85],["f_3",40],["f_4",30]]);
 function stepCol(dir,k){
   if(dir<0)return k===1?Array.of(220,38,38,"#dc2626"):k===2?Array.of(147,51,234,"#9333ea"):Array.of(217,119,6,"#d97706");
   return k===1?Array.of(37,99,235,"#2563eb"):k===2?Array.of(22,163,74,"#16a34a"):Array.of(13,148,136,"#0d9488");
 }
+function selKey(key,lbl){
+  actKey=key;$("opaLbl").textContent="Opa ("+lbl+")";$("opa").value=opMap.get(key)||70;
+  document.querySelectorAll(".pill").forEach(el=>el.classList.remove("sel"));
+  const p=$("p_"+key);if(p)p.classList.add("sel");render(cur);
+}
 function syncToggles(){
   const bc=Number($("bCnt").value),fc=Number($("fCnt").value);$("bTogs").innerHTML="";$("fTogs").innerHTML="";
-  for(let k=bc;k>=1;k--){const c=stepCol(-1,k),l=document.createElement("label"),cb=document.createElement("input"),dt=document.createElement("span");l.className="pill";l.style.border="1px solid "+c.at(3);cb.type="checkbox";cb.checked=true;cb.id="b_"+k;cb.oninput=()=>render(cur);dt.className="dot";dt.style.background=c.at(3);l.append(cb,dt,"-"+k);$("bTogs").append(l);}
-  for(let k=1;k<=fc;k++){const c=stepCol(1,k),l=document.createElement("label"),cb=document.createElement("input"),dt=document.createElement("span");l.className="pill";l.style.border="1px solid "+c.at(3);cb.type="checkbox";cb.checked=true;cb.id="f_"+k;cb.oninput=()=>render(cur);dt.className="dot";dt.style.background=c.at(3);l.append(cb,dt,"+"+k);$("fTogs").append(l);}
+  for(let k=bc;k>=1;k--){const key="b_"+k,c=stepCol(-1,k),l=document.createElement("span"),cb=document.createElement("input"),dt=document.createElement("span");l.className="pill"+(actKey===key?" sel":"");l.id="p_"+key;l.style.border="1px solid "+c.at(3);cb.type="checkbox";cb.checked=true;cb.id=key;cb.onclick=e=>e.stopPropagation();cb.oninput=()=>render(cur);dt.className="dot";dt.style.background=c.at(3);l.onclick=()=>selKey(key,"-"+k);l.append(cb,dt,"-"+k);$("bTogs").append(l);}
+  for(let k=1;k<=fc;k++){const key="f_"+k,c=stepCol(1,k),l=document.createElement("span"),cb=document.createElement("input"),dt=document.createElement("span");l.className="pill"+(actKey===key?" sel":"");l.id="p_"+key;l.style.border="1px solid "+c.at(3);cb.type="checkbox";cb.checked=true;cb.id=key;cb.onclick=e=>e.stopPropagation();cb.oninput=()=>render(cur);dt.className="dot";dt.style.background=c.at(3);l.onclick=()=>selKey(key,"+"+k);l.append(cb,dt,"+"+k);$("fTogs").append(l);}
 }
+$("p_cur").onclick=()=>selKey("cur","Cur");$("shwCur").onclick=e=>e.stopPropagation();
 function blendLayer(dst,src,ref,rC,gC,bC,mov,op){
   const w=cvs.width,h=cvs.height,th=Number($("thr").value),gn=Number($("gn").value),md=$("mode").value;
   if(md==="ink"){
@@ -80,11 +87,13 @@ function mixPx(dv,p,r,g,b,a){
 }
 function render(f){
   if(!frames.length)return;cur=Math.max(0,Math.min(frames.length-1,f));$("scb").value=cur;$("fnum").textContent=(cur+1)+"/"+frames.length;
-  const w=cvs.width,h=cvs.height,stp=Number($("stp").value),cp=frames.at(cur),msk=$("mode").value==="motionEdge"?cp:null,baseOp=Number($("opa").value)/100;
-  const out=ctx.createImageData(w,h),dv=new DataView(out.data.buffer);
-  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const cb=$("b_"+k);if(cb&&!cb.checked)continue;if(cur-k*stp>=0){const c=stepCol(-1,k);blendLayer(dv,frames.at(cur-k*stp),msk,c.at(0),c.at(1),c.at(2),true,baseOp*Math.pow(.72,k-1));}}
-  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length){const c=stepCol(1,k);blendLayer(dv,frames.at(cur+k*stp),msk,c.at(0),c.at(1),c.at(2),true,baseOp*Math.pow(.72,k-1));}}
-  if($("shwCur").checked)blendLayer(dv,cp,null,71,85,105,false,baseOp);
+  const w=cvs.width,h=cvs.height,stp=Number($("stp").value),cp=frames.at(cur),msk=$("mode").value==="motionEdge"?cp:null;
+  const out=ctx.createImageData(w,h),dv=new DataView(out.data.buffer),q=new Array();
+  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const key="b_"+k,cb=$(key);if(cb&&!cb.checked)continue;if(cur-k*stp>=0){const c=stepCol(-1,k);q.push(Array.of(key,frames.at(cur-k*stp),msk,c.at(0),c.at(1),c.at(2),true));}}
+  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const key="f_"+k,cb=$(key);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length){const c=stepCol(1,k);q.push(Array.of(key,frames.at(cur+k*stp),msk,c.at(0),c.at(1),c.at(2),true));}}
+  if($("shwCur").checked)q.push(Array.of("cur",cp,null,71,85,105,false));
+  q.sort((a,b)=>(a.at(0)===actKey?1:b.at(0)===actKey?-1:0));
+  q.forEach(it=>blendLayer(dv,it.at(1),it.at(2),it.at(3),it.at(4),it.at(5),it.at(6),(opMap.get(it.at(0))||70)/100));
   ctx.putImageData(out,0,0);
 }
 async function cacheAll(){
@@ -99,7 +108,8 @@ $("ply").onclick=()=>{if(playing){clearInterval(tmr);playing=false;$("ply").text
 $("prv").onclick=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(cur-Number($("stp").value));};
 $("nxt").onclick=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(cur+Number($("stp").value));};
 $("scb").oninput=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(Number($("scb").value));};
-$("bCnt").onchange=$("fCnt").onchange=()=>{syncToggles();render(cur);};Array.of("mode","stp","thr","gn","opa","shwPrv","shwNxt","shwCur").forEach(id=>$(id).oninput=()=>render(cur));
+$("opa").oninput=()=>{opMap.set(actKey,Number($("opa").value));render(cur);};
+$("bCnt").onchange=$("fCnt").onchange=()=>{syncToggles();render(cur);};Array.of("mode","stp","thr","gn","shwPrv","shwNxt","shwCur").forEach(id=>$(id).oninput=()=>render(cur));
 $("chkBg").onchange=()=>$("wrap").classList.toggle("chk",$("chkBg").checked);syncToggles();
 $("expBtn").onclick=async()=>{
   if(!frames.length)return;clearInterval(tmr);playing=false;$("expBtn").disabled=true;const zip=new JSZip(),fld=zip.folder("sakuga_lines"),w=cvs.width,h=cvs.height;
