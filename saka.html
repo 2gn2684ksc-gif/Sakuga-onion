@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Sakuga Onion v36</title>
+<title>Sakuga Onion v37</title>
 <script src="https://cloudflare.com"></script>
 <style>
 body{margin:0;padding:10px;background:#121215;color:#f0f0f5;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;gap:8px;max-width:960px;margin-inline:auto}
@@ -23,8 +23,8 @@ video{width:84px;height:48px;background:#000;border-radius:4px}
 </style>
 </head>
 <body>
-<div class="bar"><b>Sakuga Onion v36 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
-<div class="st"><span id="st">Ready (v36)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
+<div class="bar"><b>Sakuga Onion v37 <span class="ok">JS Active</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
+<div class="st"><span id="st">Ready (v37)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
 <div class="wrap" id="wrap"><canvas id="cvs"></canvas></div>
 <div class="bar"><button id="prv" disabled>Prev</button><button id="ply" disabled>Play</button><button id="nxt" disabled>Next</button><input type="range" id="scb" class="rng" min="0" max="0" value="0" disabled><span id="fnum">0/0</span></div>
 <div class="bar">
@@ -80,13 +80,14 @@ function getCols(){
   if(p==="mac")return Array.of(219,39,119,217,119,6,2,132,199);
   return Array.of(220,38,38,71,85,105,2,132,199);
 }
+function stepOp(k){return .55*Math.pow(.6,k-1);}
 function render(f){
   if(!frames.length)return;cur=Math.max(0,Math.min(frames.length-1,f));$("scb").value=cur;$("fnum").textContent=(cur+1)+"/"+frames.length;
   const w=cvs.width,h=cvs.height,stp=Number($("stp").value),cp=frames.at(cur),msk=$("mode").value==="motionEdge"?cp:null,c=getCols();
   const out=ctx.createImageData(w,h),dv=new DataView(out.data.buffer);
-  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const cb=$("b_"+k);if(cb&&!cb.checked)continue;if(cur-k*stp>=0)blendLayer(dv,frames.at(cur-k*stp),msk,c.at(0),c.at(1),c.at(2),true,Math.max(.22,.68-(k-1)*.25));}
-  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length)blendLayer(dv,frames.at(cur+k*stp),msk,c.at(6),c.at(7),c.at(8),true,Math.max(.22,.68-(k-1)*.25));}
-  if($("shwCur").checked)blendLayer(dv,cp,null,c.at(3),c.at(4),c.at(5),false,.68);
+  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const cb=$("b_"+k);if(cb&&!cb.checked)continue;if(cur-k*stp>=0)blendLayer(dv,frames.at(cur-k*stp),msk,c.at(0),c.at(1),c.at(2),true,stepOp(k));}
+  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const cb=$("f_"+k);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length)blendLayer(dv,frames.at(cur+k*stp),msk,c.at(6),c.at(7),c.at(8),true,stepOp(k));}
+  if($("shwCur").checked)blendLayer(dv,cp,null,c.at(3),c.at(4),c.at(5),false,.8);
   ctx.putImageData(out,0,0);
 }
 async function cacheAll(){
