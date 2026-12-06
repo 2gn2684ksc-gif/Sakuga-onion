@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sakuga Onion v46</title>
+<script src="https://cloudflare.com"></script>
+<style>
+body{margin:0;padding:10px;background:#121215;color:#f0f0f5;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;gap:8px;max-width:960px;margin-inline:auto}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;background:#1e1e24;padding:8px 12px;border-radius:10px;border:1px solid #2e2e38}
+.ok{font-size:12px;padding:2px 8px;border-radius:99px;background:#16a34a;color:#fff}
+.st{background:#172033;border:1px solid #2563eb;padding:8px 12px;border-radius:10px;color:#7dd3fc;font-weight:600;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wrap{position:relative;width:100%;aspect-ratio:16/9;max-height:48vh;border-radius:10px;overflow:hidden;border:1px solid #2e2e38;display:flex;align-items:center;justify-content:center;background:#fff}
+.chk{background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+canvas{max-width:100%;max-height:100%}
+button{background:#2b2b36;color:#fff;border:1px solid #3f3f4e;padding:7px 11px;border-radius:8px;font-weight:600;font-size:13px}
+button:disabled{opacity:.4}
+.blue{background:#3b82f6;border-color:#3b82f6}
+.rng{flex:1;min-width:100px}
+video{width:84px;height:48px;background:#000;border-radius:4px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;background:#2b2b36;font-size:12px;font-weight:600;cursor:pointer}
+.sel{background:#334155;box-shadow:0 0 0 2px #f8fafc}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+</style>
+</head>
+<body>
+<div class="bar"><b>Sakuga Onion v46 <span class="ok">Auto-Cam</span></b><input type="file" id="fileIn" style="max-width:200px;color:#fff"></div>
+<div class="st"><span id="st">Ready (v46)! Pick your .mp4 clip.</span><button id="expBtn" class="blue" disabled>Export PNGs (.zip)</button><video id="vid" playsinline webkit-playsinline muted preload="auto"></video></div>
+<div class="wrap" id="wrap"><canvas id="cvs"></canvas></div>
+<div class="bar"><button id="prv" disabled>Prev</button><button id="ply" disabled>Play</button><button id="nxt" disabled>Next</button><input type="range" id="scb" class="rng" min="0" max="0" value="0" disabled><span id="fnum">0/0</span></div>
+<div class="bar">
+  <label>Mode <select id="mode"><option value="edge" selected>Edge Lines</option><option value="ink">Ink / Genga</option></select></label>
+  <label>Step <select id="stp"><option value="1">1f</option><option value="2" selected>2f</option><option value="3">3f</option><option value="4">4f</option></select></label>
+  <label>Back <select id="bCnt"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+  <label>Fwd <select id="fCnt"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+  <label>Cut <input type="range" id="thr" min="5" max="150" value="32" style="width:50px"></label>
+  <label>Line <input type="range" id="gn" min="0.5" max="4" step="0.1" value="1.8" style="width:50px"></label>
+  <label><span id="opaLbl">Opa (+2)</span> <input type="range" id="opa" min="10" max="100" value="85" style="width:55px"></label>
+</div>
+<div class="bar">
+  <label class="pill" style="border:1px solid #f59e0b"><input type="checkbox" id="shwChr" checked> Char</label>
+  <label class="pill" style="border:1px solid #94a3b8"><input type="checkbox" id="shwBg"> BG</label>
+  <label class="pill" style="border:1px solid #ef4444"><input type="checkbox" id="shwPrv" checked> All Prev</label><span id="bTogs" style="display:flex;gap:4px"></span>
+  <span class="pill" id="p_cur" style="border:1px solid #64748b"><input type="checkbox" id="shwCur"> <span class="dot" style="background:#475569"></span>Cur</span>
+  <label class="pill" style="border:1px solid #2563eb"><input type="checkbox" id="shwNxt" checked> All Next</label><span id="fTogs" style="display:flex;gap:4px"></span>
+  <label class="pill"><input type="checkbox" id="chkBg"> Grid</label>
+</div>
+<script>
+const $=id=>document.getElementById(id),cvs=$("cvs"),ctx=cvs.getContext("2d"),vid=$("vid"),tC=document.createElement("canvas"),tX=tC.getContext("2d");
+let fps=24,frames=new Array(),staticBg=null,localCache=new Map(),cur=0,playing=false,tmr=null,actKey="f_2",opMap=new Map([["b_4",30],["b_3",40],["b_2",50],["b_1",75],["cur",75],["f_1",55],["f_2",85],["f_3",40],["f_4",30]]);
+function stepCol(dir,k){
+  if(dir<0)return k===1?Array.of(220,38,38,"#dc2626"):k===2?Array.of(147,51,234,"#9333ea"):Array.of(217,119,6,"#d97706");
+  return k===1?Array.of(37,99,235,"#2563eb"):k===2?Array.of(22,163,74,"#16a34a"):Array.of(13,148,136,"#0d9488");
+}
+function selKey(key,lbl){
+  actKey=key;$("opaLbl").textContent="Opa ("+lbl+")";$("opa").value=opMap.get(key)||70;
+  document.querySelectorAll(".pill").forEach(el=>el.classList.remove("sel"));
+  const p=$("p_"+key);if(p)p.classList.add("sel");render(cur);
+}
+function syncToggles(){
+  const bc=Number($("bCnt").value),fc=Number($("fCnt").value);$("bTogs").innerHTML="";$("fTogs").innerHTML="";
+  for(let k=bc;k>=1;k--){const key="b_"+k,c=stepCol(-1,k),l=document.createElement("span"),cb=document.createElement("input"),dt=document.createElement("span");l.className="pill"+(actKey===key?" sel":"");l.id="p_"+key;l.style.border="1px solid "+c.at(3);cb.type="checkbox";cb.checked=true;cb.id=key;cb.onclick=e=>e.stopPropagation();cb.oninput=()=>render(cur);dt.className="dot";dt.style.background=c.at(3);l.onclick=()=>selKey(key,"-"+k);l.append(cb,dt,"-"+k);$("bTogs").append(l);}
+  for(let k=1;k<=fc;k++){const key="f_"+k,c=stepCol(1,k),l=document.createElement("span"),cb=document.createElement("input"),dt=document.createElement("span");l.className="pill"+(actKey===key?" sel":"");l.id="p_"+key;l.style.border="1px solid "+c.at(3);cb.type="checkbox";cb.checked=true;cb.id=key;cb.onclick=e=>e.stopPropagation();cb.oninput=()=>render(cur);dt.className="dot";dt.style.background=c.at(3);l.onclick=()=>selKey(key,"+"+k);l.append(cb,dt,"+"+k);$("fTogs").append(l);}
+}
+$("p_cur").onclick=()=>selKey("cur","Cur");$("shwCur").onclick=e=>e.stopPropagation();
+function medianFromList(samp){
+  const len=samp.at(0).length,out=new Uint8ClampedArray(len),buf=new Uint8Array(samp.length),mid=samp.length>>1;
+  for(let i=0;i<len;i++){for(let s=0;s<samp.length;s++)buf.set(Array.of(samp.at(s).at(i)),s);buf.sort();out.set(Array.of(buf.at(mid)),i);}
+  return out;
+}
+function buildStaticBg(){
+  if(!frames.length)return;const step=Math.max(1,Math.floor(frames.length/25)),samp=new Array();
+  for(let f=0;f<frames.length;f+=step)samp.push(frames.at(f));
+  staticBg=medianFromList(samp);
+}
+function borderDrift(a,b){
+  if(!a||!b)return 99;const w=cvs.width,h=cvs.height,rows=Array.of(4,Math.floor(h*.08),Math.floor(h*.92),h-5);let sum=0,cnt=0;
+  rows.forEach(y=>{for(let x=4;x<w-4;x+=12){const p=(y*w+x)*4;sum+=(Math.abs(a.at(p)-b.at(p))+Math.abs(a.at(p+1)-b.at(p+1))+Math.abs(a.at(p+2)-b.at(p+2)))/3;cnt++;}});
+  return cnt?sum/cnt:0;
+}
+function getBgPlate(centerIdx,updStatus){
+  const cp=frames.at(centerIdx),drift=borderDrift(cp,staticBg);
+  if(drift<14){if(updStatus)$("st").textContent="Auto: Locked Cam (Static BG)";return staticBg;}
+  if(updStatus)$("st").textContent="Auto: Moving Cam / Cut (Local BG)";
+  const bucket=Math.floor(centerIdx/6);if(localCache.has(bucket))return localCache.get(bucket);
+  const start=Math.max(0,centerIdx-12),end=Math.min(frames.length-1,centerIdx+12),samp=new Array();
+  for(let f=start;f<=end;f+=3)samp.push(frames.at(f));
+  const med=medianFromList(samp);if(localCache.size>25)localCache.clear();localCache.set(bucket,med);return med;
+}
+function isBgPx(src,bg,p){
+  if(!bg)return false;
+  return(Math.abs(src.at(p)-bg.at(p))+Math.abs(src.at(p+1)-bg.at(p+1))+Math.abs(src.at(p+2)-bg.at(p+2)))/3<22;
+}
+function blendLayer(dst,src,bg,rC,gC,bC,op,wantChr,wantBg){
+  if(!wantChr&&!wantBg)return;
+  const w=cvs.width,h=cvs.height,th=Number($("thr").value),gn=Number($("gn").value),md=$("mode").value;
+  if(md==="ink"){
+    for(let i=0;i<src.length;i+=4){
+      const isB=isBgPx(src,bg,i);if((isB&&!wantBg)||(!isB&&!wantChr))continue;
+      const dk=255-(.299*src.at(i)+.587*src.at(i+1)+.114*src.at(i+2));
+      if(dk>th){const a=Math.min(1,((dk-th)*gn*1.6/255)*op);if(a>.01)mixPx(dst,i,rC,gC,bC,a);}
+    }return;
+  }
+  const gr=new Float32Array(w*h);
+  for(let i=0,j=0;i<src.length;i+=4,j++)gr.set(Array.of(.299*src.at(i)+.587*src.at(i+1)+.114*src.at(i+2)),j);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x,p=i*4,isB=isBgPx(src,bg,p);
+    if((isB&&!wantBg)||(!isB&&!wantChr))continue;
+    const gx=-gr.at(i-w-1)+gr.at(i-w+1)-2*gr.at(i-1)+2*gr.at(i+1)-gr.at(i+w-1)+gr.at(i+w+1),gy=-gr.at(i-w-1)-2*gr.at(i-w)-gr.at(i-w+1)+gr.at(i+w-1)+2*gr.at(i+w)+gr.at(i+w+1),mg=Math.hypot(gx,gy)*.25;
+    if(mg>th){const a=Math.min(1,((mg-th)*gn*2.2/255)*op);if(a>.01)mixPx(dst,p,rC,gC,bC,a);}
+  }
+}
+function mixPx(dv,p,r,g,b,a){
+  const oa=dv.getUint8(p+3)/255,na=a+oa*(1-a);if(na<=0)return;
+  dv.setUint8(p,Math.round((r*a+dv.getUint8(p)*oa*(1-a))/na));
+  dv.setUint8(p+1,Math.round((g*a+dv.getUint8(p+1)*oa*(1-a))/na));
+  dv.setUint8(p+2,Math.round((b*a+dv.getUint8(p+2)*oa*(1-a))/na));
+  dv.setUint8(p+3,Math.round(na*255));
+}
+function render(f){
+  if(!frames.length)return;cur=Math.max(0,Math.min(frames.length-1,f));$("scb").value=cur;$("fnum").textContent=(cur+1)+"/"+frames.length;
+  const w=cvs.width,h=cvs.height,stp=Number($("stp").value),cp=frames.at(cur),wChr=$("shwChr").checked,wBg=$("shwBg").checked,bg=getBgPlate(cur,!playing);
+  const out=ctx.createImageData(w,h),dv=new DataView(out.data.buffer),q=new Array();
+  if(wBg)blendLayer(dv,cp,bg,148,163,184,.45,false,true);
+  if($("shwPrv").checked)for(let k=Number($("bCnt").value);k>=1;k--){const key="b_"+k,cb=$(key);if(cb&&!cb.checked)continue;if(cur-k*stp>=0){const c=stepCol(-1,k);q.push(Array.of(key,frames.at(cur-k*stp),c.at(0),c.at(1),c.at(2)));}}
+  if($("shwNxt").checked)for(let k=Number($("fCnt").value);k>=1;k--){const key="f_"+k,cb=$(key);if(cb&&!cb.checked)continue;if(cur+k*stp<frames.length){const c=stepCol(1,k);q.push(Array.of(key,frames.at(cur+k*stp),c.at(0),c.at(1),c.at(2)));}}
+  if($("shwCur").checked)q.push(Array.of("cur",cp,71,85,105));
+  q.sort((a,b)=>(a.at(0)===actKey?1:b.at(0)===actKey?-1:0));
+  q.forEach(it=>blendLayer(dv,it.at(1),bg,it.at(2),it.at(3),it.at(4),(opMap.get(it.at(0))||70)/100,wChr,false));
+  ctx.putImageData(out,0,0);
+}
+async function cacheAll(){
+  const w=vid.videoWidth,h=vid.videoHeight,tot=Math.max(1,Math.floor(vid.duration*fps));cvs.width=tC.width=w;cvs.height=tC.height=h;frames=new Array();localCache.clear();
+  for(let i=0;i<tot;i++){$("st").textContent="Caching "+(i+1)+"/"+tot+"...";await new Promise(r=>{const t=Math.min(vid.duration-.001,i/fps),fn=()=>{vid.removeEventListener("seeked",fn);requestAnimationFrame(()=>requestAnimationFrame(r));};vid.addEventListener("seeked",fn);vid.currentTime=t;});tX.drawImage(vid,0,0,w,h);frames.push(new Uint8ClampedArray(tX.getImageData(0,0,w,h).data));}
+  $("st").textContent="Analyzing background...";await new Promise(r=>setTimeout(r,20));buildStaticBg();
+  $("scb").max=frames.length-1;Array.of("prv","ply","nxt","scb","expBtn").forEach(id=>$(id).disabled=false);render(0);
+}
+function loadVid(f){if(!f)return;clearInterval(tmr);playing=false;$("ply").textContent="Play";frames=new Array();$("st").textContent="Loading "+f.name+"...";vid.src=URL.createObjectURL(f);vid.load();}
+$("fileIn").onchange=e=>{if(e.target.files)loadVid(e.target.files.item(0));};if($("fileIn").files&&$("fileIn").files.length)loadVid($("fileIn").files.item(0));
+vid.onloadedmetadata=async()=>{try{await vid.play();vid.pause();}catch(e){}cacheAll();};
+$("ply").onclick=()=>{if(playing){clearInterval(tmr);playing=false;$("ply").textContent="Play";render(cur);return;}playing=true;$("ply").textContent="Pause";tmr=setInterval(()=>render((cur+1)%frames.length),1000/fps);};
+$("prv").onclick=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(cur-Number($("stp").value));};
+$("nxt").onclick=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(cur+Number($("stp").value));};
+$("scb").oninput=()=>{clearInterval(tmr);playing=false;$("ply").textContent="Play";render(Number($("scb").value));};
+$("opa").oninput=()=>{opMap.set(actKey,Number($("opa").value));render(cur);};
+$("bCnt").onchange=$("fCnt").onchange=()=>{syncToggles();render(cur);};Array.of("mode","stp","thr","gn","shwChr","shwBg","shwPrv","shwNxt","shwCur").forEach(id=>$(id).oninput=()=>render(cur));
+$("chkBg").onchange=()=>$("wrap").classList.toggle("chk",$("chkBg").checked);syncToggles();
+$("expBtn").onclick=async()=>{
+  if(!frames.length)return;clearInterval(tmr);playing=false;$("expBtn").disabled=true;const zip=new JSZip(),fld=zip.folder("sakuga_lines"),w=cvs.width,h=cvs.height,wChr=$("shwChr").checked,wBg=$("shwBg").checked;
+  for(let i=0;i<frames.length;i++){$("st").textContent="Exporting "+(i+1)+"/"+frames.length+"...";const out=tX.createImageData(w,h);blendLayer(new DataView(out.data.buffer),frames.at(i),getBgPlate(i,false),0,0,0,1,wChr,wBg);tX.putImageData(out,0,0);fld.file("frame_"+String(i+1).padStart(4,"0")+".png",await new Promise(r=>tC.toBlob(r,"image/png")));}
+  $("st").textContent="Zipping...";const a=document.createElement("a");a.href=URL.createObjectURL(await zip.generateAsync({type:"blob"}));a.download="sakuga_transparent_lines.zip";a.click();$("st").textContent="Exported "+frames.length+" PNGs!";$("expBtn").disabled=false;render(cur);
+};
+</script>
+</body>
+</html>
+
